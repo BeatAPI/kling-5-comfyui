@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Kling 5.0 / Kling 5 ComfyUI Custom Nodes by BeatAPI" width="100%" />
+</p>
+
 # Kling 5.0 / Kling 5 ComfyUI Custom Nodes — Zero-VRAM Cloud Inference (by BeatAPI)
 
 [![CI](https://github.com/BeatAPI/kling-5-comfyui/actions/workflows/ci.yml/badge.svg)](https://github.com/BeatAPI/kling-5-comfyui/actions/workflows/ci.yml)
@@ -18,11 +22,11 @@ Run **BeatAPI's Kling 5.0 / Kling 5 pipeline** (`kling-v4`) inside ComfyUI with 
 
 ```mermaid
 flowchart LR
-  A["ComfyUI Canvas (Local IMAGE Tensors)"] --> B["BeatAPI Kling 5 Custom Node"]
+  A["ComfyUI Canvas (Local IMAGE Tensors)"] --> B["BeatAPI Kling 5 Custom Nodes"]
   B -->|"Optional local media"| C["POST /v1/files"]
   C -->|"Public HTTPS URL"| B
   B -->|"Idempotency-Key + model=kling-v4"| D["POST /v1/videos/tasks"]
-  D -->|"task_id"| E["Poll GET /v1/tasks/{id}"]
+  D -->|"task_id"| E["Poll GET /v1/tasks/{id} or Webhook"]
   E -->|"succeeded"| F["MP4 Video URL + Usage Receipt"]
   E -->|"failed / moderated"| G["100% Automatic Refund"]
 ```
@@ -30,6 +34,9 @@ flowchart LR
 ## Included Node & Parameters (`BeatAPIKling5VideoNode`)
 
 Category: **`BeatAPI/Kling 5`**
+
+- **`BeatAPIKling5VideoNode`** — Generates video on BeatAPI (`POST /v1/videos/tasks`), uploads ComfyUI `IMAGE` tensors via `POST /v1/files`, and returns `video_url` + `task_id`.
+- **`BeatAPIKling5VideoSaver`** — Downloads `video_url` directly into ComfyUI's `output/` folder as a local `.mp4` file (zero external packages) and returns `(file_path, bytes_written)`.
 
 | Input / Output | Direction | Type | Description |
 | --- | --- | --- | --- |
@@ -69,6 +76,22 @@ Drag and drop any JSON file from [`workflows/`](workflows/) directly onto your C
 - [`workflows/text-to-video.json`](workflows/text-to-video.json) — Prompt-only video generation outputting `video_url` and `task_id`.
 - [`workflows/image-to-video.json`](workflows/image-to-video.json) — `LoadImage` wired into `first_frame` (uploads automatically to `POST /v1/files`).
 - [`workflows/reference-to-video.json`](workflows/reference-to-video.json) — Subject/character consistency template ready for multi-modal reference URLs.
+
+## Production Prompt & Workflow Cookbook (Kling v4 / Kling 5 Watchlist)
+
+Live `kling-v4` stands out for **physical motion realism**, **up to 10 keyframe references**, and **bundled native audio**:
+
+### Recipe 1: Multi-Keyframe Storyboard Continuity
+- Supply sequential keyframe URLs via `images` (up to 10) and describe the camera arc between beats:
+  > *"Smooth crane movement transitioning from the wide harbor establishing keyframe into a tight portrait of the captain stepping onto the wet deck, authentic gull cries and harbor bell."*
+- **Critical Contract Rule:** When passing `images` to `kling-v4`, **omit `aspect_ratio`** (the gateway derives framing from the input image; our clients strip it automatically so you never hit HTTP 422).
+
+### Recipe 2: Subject + Voice Anchoring (`@image_1`, `@video_1`, `@voice_1`)
+- Kling v4 uses underscore citation tags (`@image_1`, `@video_1`, `@voice_1`) rather than unseparated indices:
+  > *"Keep the chef from `@image_1` plating pasta in a warm trattoria kitchen, matching the handheld push-in of `@video_1` and spoken cadence of `@voice_1`."*
+
+### Recipe 3: Flash-First Rapid Prototyping
+- Draft motion timing at `kling-v4-flash` 720p (**$0.0799/sec**, nearly half the cost of standard `kling-v4` 720p at `$0.15/sec`), then upgrade hero clips to `kling-v4` 1080p.
 
 ## Why Use BeatAPI for Kling 5?
 
@@ -114,13 +137,13 @@ Drag and drop any JSON file from [`workflows/`](workflows/) directly onto your C
 ## Frequently Asked Questions (FAQ)
 
 ### 1. Is Kling 5.0 / Kling 5 officially released yet?
-No. Kuaishou (Kling AI) has not launched a confirmed public `kling-5` API endpoint yet. Rather than shipping fake placeholders, this ComfyUI custom node runs today against BeatAPI’s live **`kling-v4`** production route and lets you switch on Day 0 via `BEATAPI_MODEL`.
+No. Kuaishou (Kling AI) has not launched a confirmed public `kling-5` API endpoint yet. Rather than shipping fake placeholders, this ComfyUI custom node pack runs today against BeatAPI’s live **`kling-v4`** production route and lets you switch on Day 0 via `BEATAPI_MODEL`.
 
 ### 2. How much does it cost to run Kling 5 via BeatAPI?
 Live Kling v4 on BeatAPI: 720p $0.15/s ($1.20/8s) · 1080p $0.23/s ($1.84/8s); Flash 720p $0.0799/s ($0.64/8s). There is no monthly seat subscription—you only pay for succeeded output seconds.
 
 ### 3. How do I switch models when a new Kling 5 model ID launches?
-Set `BEATAPI_MODEL=<new-model-id>` (or pass the `model` parameter directly in your ComfyUI custom node). Because BeatAPI normalizes `POST /v1/videos/tasks` and `GET /v1/tasks/{task_id}`, your integration keeps working without rewriting request or polling logic.
+Set `BEATAPI_MODEL=<new-model-id>` (or pass the `model` parameter directly in your ComfyUI custom node pack). Because BeatAPI normalizes `POST /v1/videos/tasks` and `GET /v1/tasks/{task_id}`, your integration keeps working without rewriting request or polling logic.
 
 ### 4. Does this support reference images, videos, audio, and watermark-free output?
 Yes. Live `kling-v4` accepts up to **10 reference images**, **5 reference videos**, and **3 audio files** (@image_1, @video_1, @voice_1) with resolutions up to **1080p** and clean watermark-free MP4 output.
